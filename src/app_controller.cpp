@@ -667,7 +667,15 @@ bool AppController::launch(const QString &resource, QString *error)
             settings.Applications.Whitelist.clear();
             settings.Browser.DeleteCacheOnShutdown = false;
             settings.Browser.DeleteCookiesOnShutdown = false;
-            settings.Browser.StartUrl = targetResource.toString();
+            // Official SEB keeps the seb(s):// URL here and its browser rewrites the scheme on every
+            // request; Qt WebEngine cannot load these schemes, so start with the HTTP(S) URL.
+            QUrl startUrl(targetResource);
+            if (startUrl.scheme() == sessionConfiguration_.appConfig.sebUriScheme) {
+                startUrl.setScheme(QStringLiteral("http"));
+            } else if (startUrl.scheme() == sessionConfiguration_.appConfig.sebUriSchemeSecure) {
+                startUrl.setScheme(QStringLiteral("https"));
+            }
+            settings.Browser.StartUrl = startUrl.toString();
             settings.Display.AllowedDisplays = 10;
             settings.Display.IgnoreError = true;
             settings.Display.InternalDisplayOnly = false;

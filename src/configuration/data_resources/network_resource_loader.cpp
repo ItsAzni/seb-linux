@@ -21,8 +21,16 @@ bool NetworkResourceLoader::canLoad(const QUrl &resource) const
 
 contracts::LoadStatus NetworkResourceLoader::tryLoad(const QUrl &resource, QByteArray &data) const
 {
+    // Like official SEB, request seb:// over HTTP and sebs:// over HTTPS.
+    QUrl uri(resource);
+    if (resource.scheme() == appConfig_.sebUriScheme) {
+        uri.setScheme(QStringLiteral("http"));
+    } else if (resource.scheme() == appConfig_.sebUriSchemeSecure) {
+        uri.setScheme(QStringLiteral("https"));
+    }
+
     QNetworkAccessManager manager;
-    QNetworkRequest request(resource);
+    QNetworkRequest request(uri);
     auto *reply = manager.get(request);
     QEventLoop loop;
     QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
